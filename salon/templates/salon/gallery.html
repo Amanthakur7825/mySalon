@@ -1,0 +1,70 @@
+{% extends "salon/base.html" %}
+{% load static %}
+
+{% block title %}Editorial Lookbook — {{ SALON.name }}{% endblock %}
+
+{% block content %}
+<section class="page-hero">
+  <div class="container">
+    <span class="eyebrow">Editorial Lookbook</span>
+    <h1 class="page-hero-title">Light, Texture &amp; <span class="italic-accent">Modern Silhouettes</span></h1>
+    <p class="page-hero-desc">
+      A curated archive of studio color work, sculptural cutting, and serene sanctuary rituals. Select any frame to inspect details.
+    </p>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container">
+    <div class="filter-bar">
+      <div class="pill-group">
+        <a href="{% url 'salon:gallery' %}" class="pill {% if not selected_category %}active{% endif %}">All Work</a>
+        {% for value, label in category_choices %}
+          <a href="{% url 'salon:gallery' %}?category={{ value }}" class="pill {% if selected_category == value %}active{% endif %}">{{ label }}</a>
+        {% endfor %}
+      </div>
+      <a href="{% url 'salon:book' %}" class="btn btn-primary btn-sm">Book Your Look</a>
+    </div>
+
+    <div class="gallery-grid">
+      {% for item in gallery_items %}
+        <div
+          class="gallery-card"
+          data-gallery-card
+          data-image="{% if item.image %}{{ item.image.url }}{% else %}{% static item.static_image_path %}{% endif %}"
+          data-title="{{ item.title }}"
+          data-caption="{{ item.caption }}{% if item.stylist %} · Artist: {{ item.stylist.name }}{% endif %}"
+        >
+          {% if item.image %}
+            <img src="{{ item.image.url }}" alt="{{ item.title }}">
+          {% elif item.static_image_path %}
+            <img src="{% static item.static_image_path %}" alt="{{ item.title }}">
+          {% endif %}
+          <div class="gallery-overlay">
+            <span class="gallery-tag">{{ item.get_category_display }}</span>
+            <h2 class="gallery-title">{{ item.title }}</h2>
+            {% if item.caption %}
+              <p class="gallery-caption">{{ item.caption }}</p>
+            {% endif %}
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+{% include "salon/_reel_section.html" %}
+
+<div id="lookbook-lightbox" class="lightbox" role="dialog" aria-modal="true" aria-label="Lookbook preview">
+  <div class="lightbox-dialog">
+    <img src="" alt="" data-lb-img>
+    <div class="lightbox-footer">
+      <div>
+        <h3 data-lb-title style="font-size: 1.5rem;"></h3>
+        <p data-lb-caption style="font-size: 0.88rem; color: rgba(246, 241, 234, 0.72); margin-top: 0.25rem;"></p>
+      </div>
+      <button type="button" class="btn btn-outline-light btn-sm" data-lb-close>Close</button>
+    </div>
+  </div>
+</div>
+{% endblock %}

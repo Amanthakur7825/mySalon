@@ -1,0 +1,222 @@
+{% extends "salon/base.html" %}
+{% load static %}
+
+{% block content %}
+<section class="apple-hero">
+  <div class="container apple-hero-inner">
+    <span class="apple-eyebrow">{{ SALON.subtitle }} · Open Mon–Sun</span>
+    <h1 class="apple-hero-title">{{ SALON.name }}.</h1>
+    <p class="apple-hero-subtitle">
+      Look good. Feel great. Precision haircuts, luminous color, and botanical skin care crafted in one calm studio.
+    </p>
+    <div class="apple-cta-row">
+      <a href="{% url 'salon:book' %}" class="btn btn-primary">Book a Session</a>
+      <a href="{% url 'salon:services' %}" class="apple-text-link">Explore treatments &rsaquo;</a>
+    </div>
+
+    <div class="apple-hero-stage">
+      <img src="{% static 'studio/WhatsApp Image 2026-12-01 at 20.55.21 (1).jpeg' %}" alt="Elite Shine Studio styling floor and illuminated mirrors">
+      <div class="apple-stage-pills">
+        <div class="apple-stage-pill">
+          <span class="stage-pill-label">Hours</span>
+          <strong>Mon – Sun · 10 AM – 10 PM</strong>
+        </div>
+        <div class="apple-stage-pill">
+          <span class="stage-pill-label">Experience</span>
+          <strong>Hair · Skin · Bridal</strong>
+        </div>
+        <div class="apple-stage-pill">
+          <span class="stage-pill-label">Concierge</span>
+          <strong>{{ SALON.phone }}</strong>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container">
+    <div class="apple-bento-pair">
+      <article class="apple-tile apple-tile-light">
+        <div class="apple-tile-copy">
+          <span class="eyebrow">Hair Architecture</span>
+          <h2 class="apple-tile-title">Sculpted cuts &amp; sunlit color.</h2>
+          <p class="apple-tile-desc">
+            Tailored silhouettes, precision fades, keratin smoothing, and mirror-shine finishes designed for effortless everyday wear.
+          </p>
+          <div class="apple-tile-links">
+            <a href="{% url 'salon:services' %}" class="apple-text-link">View hair menu &rsaquo;</a>
+            <a href="{% url 'salon:book' %}" class="apple-text-link">Reserve &rsaquo;</a>
+          </div>
+        </div>
+        <div class="apple-tile-media">
+          <img src="{% static 'studio/WhatsApp Image 2026-12-01 at 20.55.22 (2).jpeg' %}" alt="Elite Shine Studio styling chairs and backlit mirrors">
+        </div>
+      </article>
+
+      <article class="apple-tile apple-tile-dark">
+        <div class="apple-tile-copy">
+          <span class="eyebrow" style="color: #6ab0ff;">Skin &amp; Rituals</span>
+          <h2 class="apple-tile-title">Raaga &amp; Lotus glow therapy.</h2>
+          <p class="apple-tile-desc">
+            De-stressing botanical cleanups, radiant express facials, and pre-bridal skin prep in a hygienic, serene setting.
+          </p>
+          <div class="apple-tile-links">
+            <a href="{% url 'salon:services' %}?category=skin-care-facials" class="apple-text-link">Explore facials &rsaquo;</a>
+            <a href="{% url 'salon:book' %}" class="apple-text-link">Book ritual &rsaquo;</a>
+          </div>
+        </div>
+        <div class="apple-tile-media">
+          <img src="{% static 'studio/WhatsApp Image 2026-12-01 at 20.55.22.jpeg' %}" alt="Raaga and Lotus skincare and haircare bar at Elite Shine Studio">
+        </div>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section class="section section-sand">
+  <div class="container">
+    <div class="section-header">
+      <div>
+        <span class="eyebrow">Treatment Lineup</span>
+        <h2 class="section-title">Signature services.</h2>
+      </div>
+      <a href="{% url 'salon:services' %}" class="apple-text-link">See full menu &rsaquo;</a>
+    </div>
+
+    <div class="services-grid">
+      {% for service in featured_services %}
+        <article class="service-card">
+          <div>
+            <div class="service-cat">{{ service.category.name }}</div>
+            <h3 class="service-name">{{ service.name }}</h3>
+            <p class="service-desc">{{ service.short_tagline|default:service.description|truncatewords:20 }}</p>
+          </div>
+          <div class="service-footer">
+            <div class="service-meta">
+              <span class="service-price">{{ SALON.currency }}{{ service.price|floatformat:0 }}</span>
+              <span class="service-duration">{{ service.duration_display }}</span>
+            </div>
+            <a href="{% url 'salon:book' %}?service={{ service.slug }}" class="btn btn-primary btn-sm">Reserve</a>
+          </div>
+        </article>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container">
+    <div class="section-header">
+      <div>
+        <span class="eyebrow">The Specialists</span>
+        <h2 class="section-title">Crafted by experts.</h2>
+      </div>
+      <a href="{% url 'salon:stylists' %}" class="apple-text-link">Meet all artists &rsaquo;</a>
+    </div>
+
+    <div class="stylists-grid">
+      {% for stylist in stylists %}
+        <article class="stylist-card">
+          <div class="stylist-photo">
+            {% if stylist.photo %}
+              <img src="{{ stylist.photo.url }}" alt="{{ stylist.name }}">
+            {% elif stylist.static_image_path %}
+              <img src="{% static stylist.static_image_path %}" alt="{{ stylist.name }}">
+            {% endif %}
+            <span class="stylist-exp">{{ stylist.experience_years }} Yrs Exp</span>
+          </div>
+          <div class="stylist-body">
+            <div>
+              <div class="stylist-role">{{ stylist.role }}</div>
+              <h3 class="stylist-name">{{ stylist.name }}</h3>
+              <p class="stylist-specialty">{{ stylist.specialty }}</p>
+              <p class="stylist-bio">{{ stylist.bio }}</p>
+            </div>
+            <a href="{% url 'salon:book' %}?stylist={{ stylist.slug }}" class="btn btn-outline btn-sm">Book with {{ stylist.first_name }}</a>
+          </div>
+        </article>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<section class="section section-sand">
+  <div class="container">
+    <div class="section-header">
+      <div>
+        <span class="eyebrow">Lookbook</span>
+        <h2 class="section-title">Inside the studio.</h2>
+      </div>
+      <a href="{% url 'salon:gallery' %}" class="apple-text-link">Explore gallery &rsaquo;</a>
+    </div>
+
+    <div class="gallery-grid">
+      {% for item in gallery_items %}
+        <div
+          class="gallery-card"
+          data-gallery-card
+          data-image="{% if item.image %}{{ item.image.url }}{% else %}{% static item.static_image_path %}{% endif %}"
+          data-title="{{ item.title }}"
+          data-caption="{{ item.caption }}"
+        >
+          {% if item.image %}
+            <img src="{{ item.image.url }}" alt="{{ item.title }}">
+          {% elif item.static_image_path %}
+            <img src="{% static item.static_image_path %}" alt="{{ item.title }}">
+          {% endif %}
+          <div class="gallery-overlay">
+            <span class="gallery-tag">{{ item.get_category_display }}</span>
+            <h3 class="gallery-title">{{ item.title }}</h3>
+            {% if item.caption %}
+              <p class="gallery-caption">{{ item.caption }}</p>
+            {% endif %}
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+{% include "salon/_reel_section.html" %}
+
+<section class="section section-dark">
+  <div class="container">
+    <div class="section-header">
+      <div>
+        <span class="eyebrow" style="color: #6ab0ff;">Client Stories</span>
+        <h2 class="section-title">Loved by families.</h2>
+      </div>
+      <a href="{% url 'salon:book' %}" class="btn btn-primary">Schedule Visit</a>
+    </div>
+
+    <div class="testimonials-grid">
+      {% for review in testimonials %}
+        <article class="testimonial-card">
+          <div>
+            <div class="stars" aria-label="{{ review.rating }} out of 5 stars">&#9733;&#9733;&#9733;&#9733;&#9733;</div>
+            <p class="testimonial-quote" style="margin-top: 1rem;">“{{ review.quote }}”</p>
+          </div>
+          <div>
+            <div class="testimonial-author">{{ review.client_name }}</div>
+            <div class="testimonial-service">{{ review.service_taken }}</div>
+          </div>
+        </article>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<div id="lookbook-lightbox" class="lightbox" role="dialog" aria-modal="true" aria-label="Lookbook preview">
+  <div class="lightbox-dialog">
+    <img src="" alt="" data-lb-img>
+    <div class="lightbox-footer">
+      <div>
+        <h3 data-lb-title style="font-size: 1.35rem;"></h3>
+        <p data-lb-caption style="font-size: 0.88rem; color: rgba(245, 245, 247, 0.72); margin-top: 0.25rem;"></p>
+      </div>
+      <button type="button" class="btn btn-outline-light btn-sm" data-lb-close>Close</button>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,37 @@
+<section class="section">
+  <div class="container reel-grid">
+    <div>
+      <span class="eyebrow">Studio Reel · {{ SALON.instagram }}</span>
+      <h2 class="section-title">Experience {{ SALON.name }} <span class="italic-accent">in Motion</span></h2>
+      <p style="margin-top: 1.25rem; color: var(--text-muted); max-width: 50ch;">
+        Take a closer look inside our styling floor, illuminated mirrors, hair architecture, and glowing skincare rituals.
+      </p>
+      <div class="apple-cta-row apple-cta-left">
+        <a href="{{ SALON.reel_url }}" target="_blank" rel="noopener noreferrer" class="btn btn-primary">
+          Watch Reel on Instagram
+        </a>
+        <a href="{% url 'salon:book' %}" class="btn btn-outline">
+          Book Your Session
+        </a>
+      </div>
+    </div>
+
+    <div class="reel-card">
+      <div class="reel-frame">
+        <iframe
+          src="{{ SALON.reel_embed_url }}"
+          title="{{ SALON.name }} Instagram Studio Reel"
+          allow="autoplay; clipboard-write; encrypted-media; picture-in-picture; web-share"
+          allowfullscreen
+          loading="lazy"
+        ></iframe>
+      </div>
+      <div class="reel-caption-bar">
+        <span>{{ SALON.instagram }} · Studio Tour</span>
+        <a href="{{ SALON.reel_url }}" target="_blank" rel="noopener noreferrer" class="reel-ext-link">
+          Open in Instagram &nearr;
+        </a>
+      </div>
+    </div>
+  </div>
+</section>

@@ -1,0 +1,53 @@
+{% extends "salon/base.html" %}
+
+{% block title %}Reservation Confirmed — {{ SALON.name }}{% endblock %}
+
+{% block content %}
+<section class="section">
+  <div class="container">
+    <div class="confirmation-card">
+      <div style="display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap;">
+        <span class="ref-badge">REF: {{ appointment.reference_code }}</span>
+        <span class="status-badge status-{{ appointment.status }}">{{ appointment.get_status_display }}</span>
+      </div>
+
+      <h1 style="font-size: 2.8rem; margin-top: 1.5rem;">
+        We look forward to welcoming you, <span class="italic-accent">{{ appointment.customer_name }}.</span>
+      </h1>
+      <p style="color: var(--text-muted); margin-top: 0.75rem;">
+        Save your reference code above to view or modify your reservation anytime.
+      </p>
+
+      <div class="hours-list" style="margin-top: 2rem;">
+        <div class="hours-row">
+          <span style="color: var(--text-muted);">Treatment</span>
+          <strong>{{ appointment.service.name }} ({{ appointment.service.duration_display }})</strong>
+        </div>
+        <div class="hours-row">
+          <span style="color: var(--text-muted);">Artist</span>
+          <strong>{% if appointment.stylist %}{{ appointment.stylist.name }} — {{ appointment.stylist.role }}{% else %}First Available Senior Artist{% endif %}</strong>
+        </div>
+        <div class="hours-row">
+          <span style="color: var(--text-muted);">Date &amp; Time</span>
+          <strong>{{ appointment.appointment_date|date:"l, F j, Y" }} at {{ appointment.appointment_time|time:"g:i A" }}</strong>
+        </div>
+        <div class="hours-row">
+          <span style="color: var(--text-muted);">Estimated Total</span>
+          <strong>{{ SALON.currency }}{{ appointment.service.price|floatformat:0 }}</strong>
+        </div>
+        <div class="hours-row">
+          <span style="color: var(--text-muted);">Studio Location</span>
+          <strong>{{ SALON.address }}</strong>
+        </div>
+      </div>
+
+      <div style="margin-top: 2.2rem; display: flex; flex-wrap: wrap; gap: 1rem;">
+        <a href="{% url 'salon:appointment_lookup' %}?reference_code={{ appointment.reference_code }}&customer_email={{ appointment.customer_email|urlencode }}" class="btn btn-primary">
+          Manage Reservation
+        </a>
+        <a href="{% url 'salon:home' %}" class="btn btn-outline">Return Home</a>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,76 @@
+{% extends "salon/base.html" %}
+
+{% block title %}Treatment Menu — {{ SALON.name }}{% endblock %}
+
+{% block content %}
+<section class="page-hero">
+  <div class="container">
+    <span class="eyebrow">Treatment Menu</span>
+    <h1 class="page-hero-title">Tailored Hair, Color &amp; <span class="italic-accent">Botanical Rituals</span></h1>
+    <p class="page-hero-desc">
+      Every treatment includes a private diagnostic consultation, organic herbal refreshments, and personalized maintenance guidance.
+    </p>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container">
+    <div class="filter-bar">
+      <div class="pill-group" role="navigation" aria-label="Service categories">
+        <a href="{% url 'salon:services' %}" class="pill {% if not active_category_slug %}active{% endif %}">All Treatments</a>
+        {% for cat in all_categories %}
+          <a href="{% url 'salon:services' %}?category={{ cat.slug }}{% if search_query %}&q={{ search_query|urlencode }}{% endif %}" class="pill {% if active_category_slug == cat.slug %}active{% endif %}">
+            {{ cat.name }}
+          </a>
+        {% endfor %}
+      </div>
+
+      <form method="get" class="search-form">
+        {% if active_category_slug %}
+          <input type="hidden" name="category" value="{{ active_category_slug }}">
+        {% endif %}
+        <input type="search" name="q" value="{{ search_query }}" placeholder="Search treatments..." class="form-input">
+        <button type="submit" class="btn btn-outline btn-sm">Filter</button>
+      </form>
+    </div>
+
+    {% if grouped_categories %}
+      {% for group in grouped_categories %}
+        <div class="category-block">
+          <div class="category-heading">
+            <h2>{{ group.category.name }}</h2>
+            {% if group.category.subtitle %}
+              <p>{{ group.category.subtitle }}</p>
+            {% endif %}
+          </div>
+
+          <div class="services-grid">
+            {% for service in group.services %}
+              <article class="service-card">
+                <div>
+                  <div class="service-cat">{{ group.category.name }}</div>
+                  <h3 class="service-name">{{ service.name }}</h3>
+                  <p class="service-desc">{{ service.description }}</p>
+                </div>
+                <div class="service-footer">
+                  <div class="service-meta">
+                    <span class="service-price">{{ SALON.currency }}{{ service.price|floatformat:0 }}</span>
+                    <span class="service-duration">{{ service.duration_display }}</span>
+                  </div>
+                  <a href="{% url 'salon:book' %}?service={{ service.slug }}" class="btn btn-primary btn-sm">Book Treatment</a>
+                </div>
+              </article>
+            {% endfor %}
+          </div>
+        </div>
+      {% endfor %}
+    {% else %}
+      <div class="panel" style="text-align: center; padding: 3rem;">
+        <h3 style="font-size: 1.8rem;">No matching treatments found</h3>
+        <p style="color: var(--text-muted); margin-top: 0.5rem;">Try clearing your search or viewing all categories.</p>
+        <a href="{% url 'salon:services' %}" class="btn btn-outline" style="margin-top: 1.5rem;">Reset Filters</a>
+      </div>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

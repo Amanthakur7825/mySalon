@@ -1,0 +1,78 @@
+{% extends "salon/base.html" %}
+
+{% block title %}Manage Reservation — {{ SALON.name }}{% endblock %}
+
+{% block content %}
+<section class="page-hero">
+  <div class="container">
+    <span class="eyebrow">Client Concierge</span>
+    <h1 class="page-hero-title">Manage Your <span class="italic-accent">Reservation</span></h1>
+    <p class="page-hero-desc">
+      Enter your booking reference code (for example <code>ES-DEMO01</code>) and email address to review or cancel your visit.
+    </p>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container">
+    <div class="confirmation-card" style="max-width: 720px;">
+      <form method="get" class="form-grid">
+        <div class="form-field">
+          <label for="{{ form.reference_code.id_for_label }}" class="form-label">Reference Code</label>
+          {{ form.reference_code }}
+          {% for error in form.reference_code.errors %}
+            <span class="field-error">{{ error }}</span>
+          {% endfor %}
+        </div>
+
+        <div class="form-field">
+          <label for="{{ form.customer_email.id_for_label }}" class="form-label">Email Address</label>
+          {{ form.customer_email }}
+          {% for error in form.customer_email.errors %}
+            <span class="field-error">{{ error }}</span>
+          {% endfor %}
+        </div>
+
+        <div class="form-field full" style="display: flex; justify-content: flex-end;">
+          <button type="submit" class="btn btn-primary">Find Reservation</button>
+        </div>
+      </form>
+
+      {% if appointment %}
+        <hr style="border: none; border-top: 1px solid var(--border-hairline); margin: 2rem 0;">
+        <div style="display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap;">
+          <span class="ref-badge">{{ appointment.reference_code }}</span>
+          <span class="status-badge status-{{ appointment.status }}">{{ appointment.get_status_display }}</span>
+        </div>
+
+        <div class="hours-list" style="margin-top: 1.5rem;">
+          <div class="hours-row">
+            <span style="color: var(--text-muted);">Guest</span>
+            <strong>{{ appointment.customer_name }}</strong>
+          </div>
+          <div class="hours-row">
+            <span style="color: var(--text-muted);">Treatment</span>
+            <strong>{{ appointment.service.name }} ({{ SALON.currency }}{{ appointment.service.price|floatformat:0 }})</strong>
+          </div>
+          <div class="hours-row">
+            <span style="color: var(--text-muted);">Artist</span>
+            <strong>{% if appointment.stylist %}{{ appointment.stylist.name }}{% else %}First Available Senior Artist{% endif %}</strong>
+          </div>
+          <div class="hours-row">
+            <span style="color: var(--text-muted);">Scheduled For</span>
+            <strong>{{ appointment.appointment_date|date:"l, F j, Y" }} at {{ appointment.appointment_time|time:"g:i A" }}</strong>
+          </div>
+        </div>
+
+        {% if appointment.status == 'confirmed' or appointment.status == 'pending' %}
+          <form method="post" action="{% url 'salon:cancel_appointment' appointment.reference_code %}" style="margin-top: 1.75rem; display: flex; justify-content: flex-end;" onsubmit="return confirm('Are you sure you want to cancel this reservation?');">
+            {% csrf_token %}
+            <input type="hidden" name="customer_email" value="{{ appointment.customer_email }}">
+            <button type="submit" class="btn btn-danger-outline btn-sm">Cancel Reservation</button>
+          </form>
+        {% endif %}
+      {% endif %}
+    </div>
+  </div>
+</section>
+{% endblock %}

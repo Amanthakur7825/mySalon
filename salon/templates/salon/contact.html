@@ -1,0 +1,83 @@
+{% extends "salon/base.html" %}
+
+{% block title %}Contact &amp; Hours — {{ SALON.name }}{% endblock %}
+
+{% block content %}
+<section class="page-hero">
+  <div class="container">
+    <span class="eyebrow">Visit &amp; Concierge</span>
+    <h1 class="page-hero-title">Visit Studio &amp; <span class="italic-accent">Direct Inquiries</span></h1>
+    <p class="page-hero-desc">
+      Questions about bridal packages, family bookings, or hair &amp; skin consultations? Write to our salon desk below.
+    </p>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container contact-grid">
+    <div class="panel">
+      <span class="eyebrow">Studio Details</span>
+      <h2 style="font-size: 2rem; margin-top: 0.5rem;">{{ SALON.name }}</h2>
+      <p style="margin-top: 0.75rem; color: var(--text-muted);">{{ SALON.address }}</p>
+
+      <div class="hours-list">
+        {% for day, hours in SALON.hours %}
+          <div class="hours-row">
+            <span>{{ day }}</span>
+            <strong>{{ hours }}</strong>
+          </div>
+        {% endfor %}
+      </div>
+
+      <div style="margin-top: 1.75rem; display: grid; gap: 0.4rem; font-size: 0.92rem;">
+        <div><strong>Telephone:</strong> <a href="tel:{{ SALON.phone }}">{{ SALON.phone }}</a></div>
+        <div><strong>Email:</strong> <a href="mailto:{{ SALON.email }}">{{ SALON.email }}</a></div>
+        <div><strong>Instagram:</strong> <a href="{{ SALON.instagram_url }}" target="_blank" rel="noopener noreferrer">{{ SALON.instagram }} &nearr;</a></div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <span class="eyebrow">Concierge Desk</span>
+      <h2 style="font-size: 2rem; margin-top: 0.5rem; margin-bottom: 1.5rem;">Send a Note</h2>
+
+      <form method="post" novalidate>
+        {% csrf_token %}
+        <div class="form-grid">
+          <div class="form-field">
+            <label for="{{ form.name.id_for_label }}" class="form-label">Name</label>
+            {{ form.name }}
+            {% for error in form.name.errors %}<span class="field-error">{{ error }}</span>{% endfor %}
+          </div>
+
+          <div class="form-field">
+            <label for="{{ form.email.id_for_label }}" class="form-label">Email</label>
+            {{ form.email }}
+            {% for error in form.email.errors %}<span class="field-error">{{ error }}</span>{% endfor %}
+          </div>
+
+          <div class="form-field">
+            <label for="{{ form.phone.id_for_label }}" class="form-label">Phone (Optional)</label>
+            {{ form.phone }}
+          </div>
+
+          <div class="form-field">
+            <label for="{{ form.subject.id_for_label }}" class="form-label">Subject</label>
+            {{ form.subject }}
+            {% for error in form.subject.errors %}<span class="field-error">{{ error }}</span>{% endfor %}
+          </div>
+
+          <div class="form-field full">
+            <label for="{{ form.message.id_for_label }}" class="form-label">Message</label>
+            {{ form.message }}
+            {% for error in form.message.errors %}<span class="field-error">{{ error }}</span>{% endfor %}
+          </div>
+        </div>
+
+        <div style="margin-top: 1.75rem; display: flex; justify-content: flex-end;">
+          <button type="submit" class="btn btn-primary">Send Inquiry</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</section>
+{% endblock %}

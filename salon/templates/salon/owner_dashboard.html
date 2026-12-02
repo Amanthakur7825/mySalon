@@ -1,0 +1,506 @@
+{% extends "salon/base.html" %}
+{% load static %}
+
+{% block title %}Owner Dashboard — {{ SALON.name }}{% endblock %}
+
+{% block content %}
+<section class="page-hero">
+  <div class="container" style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 1.5rem;">
+    <div>
+      <span class="eyebrow">Owner Control Center</span>
+      <h1 class="page-hero-title">{{ SALON.name }} <span class="italic-accent">Dashboard</span></h1>
+      <p class="page-hero-desc">
+        Signed in as <strong>{{ request.user.get_username }}</strong>. For security, navigating away from the dashboard or closing your browser automatically locks your session.
+      </p>
+    </div>
+
+    <div style="display: flex; flex-wrap: wrap; gap: 0.75rem;">
+      <a href="{% url 'salon:owner_dashboard' %}?tab=security" class="btn btn-outline btn-sm">Password &amp; Security</a>
+      <form method="post" action="{% url 'salon:owner_logout' %}">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-primary btn-sm">Sign Out</button>
+      </form>
+    </div>
+  </div>
+</section>
+
+<section class="section" style="padding-top: 3rem;">
+  <div class="container">
+    <!-- KPI Overview -->
+    <div class="kpi-grid">
+      <div class="kpi-card">
+        <span class="kpi-label">Today / Upcoming</span>
+        <div class="kpi-value">{{ kpis.today_appointments }} <span class="kpi-sub">/ {{ kpis.upcoming_confirmed }} upcoming</span></div>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">Confirmed Revenue</span>
+        <div class="kpi-value">{{ SALON.currency }}{{ kpis.revenue_estimate|floatformat:0 }}</div>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">Active Menu &amp; Team</span>
+        <div class="kpi-value">{{ kpis.active_services }} <span class="kpi-sub">services · {{ kpis.active_stylists }} artists</span></div>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">Open Inquiries</span>
+        <div class="kpi-value">{{ kpis.unresolved_inquiries }} <span class="kpi-sub">· {{ kpis.gallery_count }} lookbook photos</span></div>
+      </div>
+    </div>
+
+    <!-- Dashboard Navigation Tabs -->
+    <div class="pill-group" style="margin: 2.25rem 0 2rem;">
+      <a href="{% url 'salon:owner_dashboard' %}?tab=appointments" class="pill {% if active_tab == 'appointments' %}active{% endif %}">Appointments ({{ kpis.total_appointments }})</a>
+      <a href="{% url 'salon:owner_dashboard' %}?tab=services" class="pill {% if active_tab == 'services' %}active{% endif %}">Treatments ({{ services|length }})</a>
+      <a href="{% url 'salon:owner_dashboard' %}?tab=stylists" class="pill {% if active_tab == 'stylists' %}active{% endif %}">Artists ({{ stylists|length }})</a>
+      <a href="{% url 'salon:owner_dashboard' %}?tab=gallery" class="pill {% if active_tab == 'gallery' %}active{% endif %}">Lookbook ({{ gallery_items|length }})</a>
+      <a href="{% url 'salon:owner_dashboard' %}?tab=testimonials" class="pill {% if active_tab == 'testimonials' %}active{% endif %}">Reviews ({{ testimonials|length }})</a>
+      <a href="{% url 'salon:owner_dashboard' %}?tab=inquiries" class="pill {% if active_tab == 'inquiries' %}active{% endif %}">Inquiries ({{ kpis.unresolved_inquiries }} open)</a>
+      <a href="{% url 'salon:owner_dashboard' %}?tab=security" class="pill {% if active_tab == 'security' %}active{% endif %}">Security</a>
+    </div>
+
+    <!-- TAB 1: APPOINTMENTS -->
+    {% if active_tab == 'appointments' %}
+      <div class="panel">
+        <div class="filter-bar" style="margin-bottom: 1.5rem;">
+          <div class="pill-group">
+            <a href="{% url 'salon:owner_dashboard' %}?tab=appointments" class="pill {% if not status_filter %}active{% endif %}">All</a>
+            {% for value, label in status_choices %}
+              <a href="{% url 'salon:owner_dashboard' %}?tab=appointments&status={{ value }}" class="pill {% if status_filter == value %}active{% endif %}">{{ label }}</a>
+            {% endfor %}
+          </div>
+
+          <form method="get" class="search-form">
+            <input type="hidden" name="tab" value="appointments">
+            {% if status_filter %}<input type="hidden" name="status" value="{{ status_filter }}">{% endif %}
+            <input type="search" name="q" value="{{ search_q }}" placeholder="Search ref, name, phone..." class="form-input">
+            <button type="submit" class="btn btn-outline btn-sm">Search</button>
+          </form>
+        </div>
+
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Ref</th>
+                <th>Guest</th>
+                <th>Treatment</th>
+                <th>Artist</th>
+                <th>Date &amp; Time</th>
+                <th>Status</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for appt in appointments %}
+                <tr>
+                  <td><span class="ref-badge">{{ appt.reference_code }}</span></td>
+                  <td>
+                    <strong>{{ appt.customer_name }}</strong><br>
+                    <span class="table-sub">{{ appt.customer_phone }} · {{ appt.customer_email }}</span>
+                  </td>
+                  <td>
+                    {{ appt.service.name }}<br>
+                    <span class="table-sub">{{ SALON.currency }}{{ appt.service.price|floatformat:0 }} · {{ appt.service.duration_display }}</span>
+                  </td>
+                  <td>{% if appt.stylist %}{{ appt.stylist.name }}{% else %}Any Available{% endif %}</td>
+                  <td>
+                    {{ appt.appointment_date|date:"M j, Y" }}<br>
+                    <span class="table-sub">{{ appt.appointment_time|time:"g:i A" }}</span>
+                  </td>
+                  <td><span class="status-badge status-{{ appt.status }}">{{ appt.get_status_display }}</span></td>
+                  <td>
+                    <div class="inline-actions">
+                      <form method="post" action="{% url 'salon:owner_update_appointment_status' appt.pk %}" class="inline-actions">
+                        {% csrf_token %}
+                        {% if appt.status != 'confirmed' %}
+                          <button type="submit" name="status" value="confirmed" class="btn btn-outline btn-xs">Confirm</button>
+                        {% endif %}
+                        {% if appt.status != 'completed' %}
+                          <button type="submit" name="status" value="completed" class="btn btn-outline btn-xs">Complete</button>
+                        {% endif %}
+                        {% if appt.status != 'cancelled' %}
+                          <button type="submit" name="status" value="cancelled" class="btn btn-outline btn-xs">Cancel</button>
+                        {% endif %}
+                      </form>
+                      <form method="post" action="{% url 'salon:owner_delete_appointment' appt.pk %}" onsubmit="return confirm('Delete appointment {{ appt.reference_code }} permanently?');">
+                        {% csrf_token %}
+                        <button type="submit" class="btn btn-danger-outline btn-xs">Delete</button>
+                      </form>
+                    </div>
+                  </td>
+                </tr>
+              {% empty %}
+                <tr>
+                  <td colspan="7" style="text-align: center; padding: 2.5rem; color: var(--text-muted);">
+                    No appointments match your current filter.
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+    <!-- TAB 2: SERVICES -->
+    {% elif active_tab == 'services' %}
+      <div class="dashboard-split">
+        <div class="panel">
+          <h2 style="font-size: 1.9rem; margin-bottom: 1.25rem;">Treatment Catalog</h2>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Treatment</th>
+                  <th>Category</th>
+                  <th>Price</th>
+                  <th>Duration</th>
+                  <th>State</th>
+                  <th>Quick Toggle</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for svc in services %}
+                  <tr>
+                    <td><strong>{{ svc.name }}</strong></td>
+                    <td>{{ svc.category.name }}</td>
+                    <td>{{ SALON.currency }}{{ svc.price|floatformat:0 }}</td>
+                    <td>{{ svc.duration_display }}</td>
+                    <td>
+                      <span class="status-badge {% if svc.is_active %}status-confirmed{% else %}status-cancelled{% endif %}">
+                        {% if svc.is_active %}Active{% else %}Hidden{% endif %}
+                      </span>
+                    </td>
+                    <td>
+                      <div class="inline-actions">
+                        <form method="post" action="{% url 'salon:owner_toggle_service' svc.pk %}" class="inline-actions">
+                          {% csrf_token %}
+                          <button type="submit" name="field" value="is_active" class="btn btn-outline btn-xs">
+                            {% if svc.is_active %}Hide{% else %}Activate{% endif %}
+                          </button>
+                          <button type="submit" name="field" value="is_featured" class="btn btn-outline btn-xs">
+                            {% if svc.is_featured %}Unfeature{% else %}Feature{% endif %}
+                          </button>
+                        </form>
+                        <form method="post" action="{% url 'salon:owner_delete_service' svc.pk %}" onsubmit="return confirm('Delete treatment {{ svc.name|escapejs }}?');">
+                          {% csrf_token %}
+                          <button type="submit" class="btn btn-danger-outline btn-xs">Delete</button>
+                        </form>
+                      </div>
+                    </td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="panel">
+          <h2 style="font-size: 1.75rem; margin-bottom: 1.25rem;">Add New Treatment</h2>
+          <form method="post" action="{% url 'salon:owner_create_service' %}">
+            {% csrf_token %}
+            <div class="form-grid" style="grid-template-columns: 1fr;">
+              {% for field in service_form %}
+                <div class="form-field">
+                  <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                  {{ field }}
+                </div>
+              {% endfor %}
+            </div>
+            <button type="submit" class="btn btn-primary btn-sm" style="margin-top: 1.25rem; width: 100%;">Add Treatment</button>
+          </form>
+        </div>
+      </div>
+
+    <!-- TAB 3: STYLISTS -->
+    {% elif active_tab == 'stylists' %}
+      <div class="dashboard-split">
+        <div class="panel">
+          <h2 style="font-size: 1.9rem; margin-bottom: 1.25rem;">Studio Artists</h2>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Name</th>
+                  <th>Role</th>
+                  <th>Experience</th>
+                  <th>Status</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for st in stylists %}
+                  <tr>
+                    <td><strong>{{ st.name }}</strong><br><span class="table-sub">{{ st.specialty }}</span></td>
+                    <td>{{ st.role }}</td>
+                    <td>{{ st.experience_years }} yrs</td>
+                    <td>
+                      <span class="status-badge {% if st.is_active %}status-confirmed{% else %}status-cancelled{% endif %}">
+                        {% if st.is_active %}Active{% else %}Inactive{% endif %}
+                      </span>
+                    </td>
+                    <td>
+                      <div class="inline-actions">
+                        <form method="post" action="{% url 'salon:owner_toggle_stylist' st.pk %}">
+                          {% csrf_token %}
+                          <button type="submit" class="btn btn-outline btn-xs">
+                            {% if st.is_active %}Deactivate{% else %}Activate{% endif %}
+                          </button>
+                        </form>
+                        <form method="post" action="{% url 'salon:owner_delete_stylist' st.pk %}" onsubmit="return confirm('Delete artist {{ st.name|escapejs }}?');">
+                          {% csrf_token %}
+                          <button type="submit" class="btn btn-danger-outline btn-xs">Delete</button>
+                        </form>
+                      </div>
+                    </td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="panel">
+          <h2 style="font-size: 1.75rem; margin-bottom: 1.25rem;">Add Artist</h2>
+          <form method="post" enctype="multipart/form-data" action="{% url 'salon:owner_create_stylist' %}">
+            {% csrf_token %}
+            <div class="form-grid" style="grid-template-columns: 1fr;">
+              {% for field in stylist_form %}
+                <div class="form-field">
+                  <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                  {{ field }}
+                </div>
+              {% endfor %}
+            </div>
+            <button type="submit" class="btn btn-primary btn-sm" style="margin-top: 1.25rem; width: 100%;">Add Artist</button>
+          </form>
+        </div>
+      </div>
+
+    <!-- TAB 4: LOOKBOOK GALLERY -->
+    {% elif active_tab == 'gallery' %}
+      <div class="dashboard-split">
+        <div class="panel">
+          <h2 style="font-size: 1.9rem; margin-bottom: 1.25rem;">Lookbook Media</h2>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Preview</th>
+                  <th>Title</th>
+                  <th>Category</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for item in gallery_items %}
+                  <tr>
+                    <td>
+                      {% if item.image %}
+                        <img src="{{ item.image.url }}" alt="{{ item.title }}" class="table-thumb">
+                      {% elif item.static_image_path %}
+                        <img src="{% static item.static_image_path %}" alt="{{ item.title }}" class="table-thumb">
+                      {% endif %}
+                    </td>
+                    <td><strong>{{ item.title }}</strong><br><span class="table-sub">{{ item.caption }}</span></td>
+                    <td>{{ item.get_category_display }}</td>
+                    <td>
+                      <form method="post" action="{% url 'salon:owner_delete_gallery' item.pk %}" onsubmit="return confirm('Delete this lookbook photo?');">
+                        {% csrf_token %}
+                        <button type="submit" class="btn btn-danger-outline btn-xs">Remove</button>
+                      </form>
+                    </td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="panel">
+          <h2 style="font-size: 1.75rem; margin-bottom: 1.25rem;">Upload Lookbook Photo</h2>
+          <form method="post" enctype="multipart/form-data" action="{% url 'salon:owner_create_gallery' %}">
+            {% csrf_token %}
+            <div class="form-grid" style="grid-template-columns: 1fr;">
+              {% for field in gallery_form %}
+                <div class="form-field">
+                  <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                  {{ field }}
+                </div>
+              {% endfor %}
+            </div>
+            <button type="submit" class="btn btn-primary btn-sm" style="margin-top: 1.25rem; width: 100%;">Publish Photo</button>
+          </form>
+        </div>
+      </div>
+
+    <!-- TAB 5: TESTIMONIALS -->
+    {% elif active_tab == 'testimonials' %}
+      <div class="dashboard-split">
+        <div class="panel">
+          <h2 style="font-size: 1.9rem; margin-bottom: 1.25rem;">Client Reviews</h2>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Client</th>
+                  <th>Review</th>
+                  <th>Rating</th>
+                  <th>Visibility</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for rev in testimonials %}
+                  <tr>
+                    <td><strong>{{ rev.client_name }}</strong><br><span class="table-sub">{{ rev.service_taken }}</span></td>
+                    <td>{{ rev.quote }}</td>
+                    <td>{{ rev.rating }}/5</td>
+                    <td>
+                      <div class="inline-actions">
+                        <form method="post" action="{% url 'salon:owner_toggle_testimonial' rev.pk %}">
+                          {% csrf_token %}
+                          <button type="submit" class="btn btn-outline btn-xs">
+                            {% if rev.is_featured %}Featured{% else %}Hidden{% endif %}
+                          </button>
+                        </form>
+                        <form method="post" action="{% url 'salon:owner_delete_testimonial' rev.pk %}" onsubmit="return confirm('Delete review from {{ rev.client_name|escapejs }}?');">
+                          {% csrf_token %}
+                          <button type="submit" class="btn btn-danger-outline btn-xs">Delete</button>
+                        </form>
+                      </div>
+                    </td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="panel">
+          <h2 style="font-size: 1.75rem; margin-bottom: 1.25rem;">Add Client Review</h2>
+          <form method="post" action="{% url 'salon:owner_create_testimonial' %}">
+            {% csrf_token %}
+            <div class="form-grid" style="grid-template-columns: 1fr;">
+              {% for field in testimonial_form %}
+                <div class="form-field">
+                  <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                  {{ field }}
+                </div>
+              {% endfor %}
+            </div>
+            <button type="submit" class="btn btn-primary btn-sm" style="margin-top: 1.25rem; width: 100%;">Save Review</button>
+          </form>
+        </div>
+      </div>
+
+    <!-- TAB 6: INQUIRIES -->
+    {% elif active_tab == 'inquiries' %}
+      <div class="panel">
+        <h2 style="font-size: 1.9rem; margin-bottom: 1.25rem;">Client Inquiries</h2>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>From</th>
+                <th>Subject &amp; Message</th>
+                <th>Received</th>
+                <th>Status</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for inq in inquiries %}
+                <tr>
+                  <td>
+                    <strong>{{ inq.name }}</strong><br>
+                    <span class="table-sub">{{ inq.email }}{% if inq.phone %} · {{ inq.phone }}{% endif %}</span>
+                  </td>
+                  <td>
+                    <strong>{{ inq.subject }}</strong><br>
+                    <span class="table-sub">{{ inq.message }}</span>
+                  </td>
+                  <td>{{ inq.created_at|date:"M j, Y g:i A" }}</td>
+                  <td>
+                    <span class="status-badge {% if inq.is_resolved %}status-confirmed{% else %}status-pending{% endif %}">
+                      {% if inq.is_resolved %}Resolved{% else %}Open{% endif %}
+                    </span>
+                  </td>
+                  <td>
+                    <div class="inline-actions">
+                      <form method="post" action="{% url 'salon:owner_toggle_inquiry' inq.pk %}">
+                        {% csrf_token %}
+                        <button type="submit" class="btn btn-outline btn-xs">
+                          {% if inq.is_resolved %}Reopen{% else %}Mark Resolved{% endif %}
+                        </button>
+                      </form>
+                      <form method="post" action="{% url 'salon:owner_delete_inquiry' inq.pk %}" onsubmit="return confirm('Delete this inquiry permanently?');">
+                        {% csrf_token %}
+                        <button type="submit" class="btn btn-danger-outline btn-xs">Delete</button>
+                      </form>
+                    </div>
+                  </td>
+                </tr>
+              {% empty %}
+                <tr>
+                  <td colspan="5" style="text-align: center; padding: 2.5rem; color: var(--text-muted);">
+                    No client inquiries yet.
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+    <!-- TAB 7: OWNER SECURITY -->
+    {% elif active_tab == 'security' %}
+      <div class="dashboard-split">
+        <div class="confirmation-card" style="max-width: none; margin: 0;">
+          <span class="eyebrow">Account Protection</span>
+          <h2 style="font-size: 2rem; margin-top: 0.45rem; margin-bottom: 0.75rem;">Change Owner Password</h2>
+          <p style="color: var(--text-muted); font-size: 0.92rem; margin-bottom: 1.5rem;">
+            Owner ID: <strong>{{ request.user.get_username }}</strong>. Update your password below to keep salon records secure.
+          </p>
+
+          <form method="post" action="{% url 'salon:owner_change_password' %}">
+            {% csrf_token %}
+            <div class="form-grid" style="grid-template-columns: 1fr;">
+              {% for field in password_form %}
+                <div class="form-field">
+                  <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                  {{ field }}
+                </div>
+              {% endfor %}
+            </div>
+            <button type="submit" class="btn btn-primary" style="margin-top: 1.5rem;">Update Password</button>
+          </form>
+        </div>
+
+        <div class="panel">
+          <span class="eyebrow">Data Management</span>
+          <h2 style="font-size: 1.85rem; margin-top: 0.45rem; margin-bottom: 0.75rem;">Clear Dashboard Data</h2>
+          <p style="color: var(--text-muted); font-size: 0.9rem; margin-bottom: 1.5rem;">
+            Permanently remove previous bookings or reset all salon records while keeping your Owner ID and password intact.
+          </p>
+
+          <div style="display: grid; gap: 1rem;">
+            <form method="post" action="{% url 'salon:owner_clear_data' %}" onsubmit="return confirm('Delete ALL appointments and client inquiries?');">
+              {% csrf_token %}
+              <input type="hidden" name="scope" value="bookings">
+              <button type="submit" class="btn btn-danger-outline" style="width: 100%;">
+                Delete All Appointments &amp; Inquiries
+              </button>
+            </form>
+
+            <form method="post" action="{% url 'salon:owner_clear_data' %}" onsubmit="return confirm('Delete ALL treatments, artists, lookbook items, reviews, bookings, and inquiries? This cannot be undone.');">
+              {% csrf_token %}
+              <input type="hidden" name="scope" value="all">
+              <button type="submit" class="btn btn-danger-outline" style="width: 100%;">
+                Reset All Salon Data (Keep Owner Login)
+              </button>
+            </form>
+          </div>
+        </div>
+      </div>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

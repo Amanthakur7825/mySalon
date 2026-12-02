@@ -1,0 +1,49 @@
+{% extends "salon/base.html" %}
+{% load static %}
+
+{% block title %}Meet the Artists — {{ SALON.name }}{% endblock %}
+
+{% block content %}
+<section class="page-hero">
+  <div class="container">
+    <span class="eyebrow">The Collective</span>
+    <h1 class="page-hero-title">Master Stylists &amp; <span class="italic-accent">Holistic Specialists</span></h1>
+    <p class="page-hero-desc">
+      Our studio brings together architectural cutters, low-ammonia colorists, and Japanese head-spa practitioners united by quiet craftsmanship.
+    </p>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container">
+    <div class="stylists-grid">
+      {% for stylist in stylists %}
+        <article class="stylist-card">
+          <div class="stylist-photo">
+            {% if stylist.photo %}
+              <img src="{{ stylist.photo.url }}" alt="{{ stylist.name }}">
+            {% elif stylist.static_image_path %}
+              <img src="{% static stylist.static_image_path %}" alt="{{ stylist.name }}">
+            {% endif %}
+            <span class="stylist-exp">{{ stylist.experience_years }} Years Exp.</span>
+          </div>
+          <div class="stylist-body">
+            <div>
+              <div class="stylist-role">{{ stylist.role }}</div>
+              <h2 class="stylist-name">{{ stylist.name }}</h2>
+              <p class="stylist-specialty">{{ stylist.specialty }}</p>
+              <p class="stylist-bio">{{ stylist.bio }}</p>
+              {% if stylist.instagram_handle %}
+                <p style="margin-top: 0.75rem; font-size: 0.8rem; color: var(--accent-gold-dark); font-weight: 600;">
+                  {{ stylist.instagram_handle }}
+                </p>
+              {% endif %}
+            </div>
+            <a href="{% url 'salon:book' %}?stylist={{ stylist.slug }}" class="btn btn-primary btn-sm">Reserve with {{ stylist.name }}</a>
+          </div>
+        </article>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+{% endblock %}

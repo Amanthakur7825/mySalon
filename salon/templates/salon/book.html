@@ -1,0 +1,142 @@
+{% extends "salon/base.html" %}
+
+{% block title %}Reserve an Appointment — {{ SALON.name }}{% endblock %}
+
+{% block content %}
+<section class="page-hero">
+  <div class="container">
+    <span class="eyebrow">Private Reservations</span>
+    <h1 class="page-hero-title">Reserve Your <span class="italic-accent">Studio Session</span></h1>
+    <p class="page-hero-desc">
+      Select your treatment, preferred artist, and real-time open window. Complimentary rescheduling up to 24 hours prior.
+    </p>
+  </div>
+</section>
+
+<section class="section" data-booking-root data-slots-url="{{ slots_api_url }}">
+  <div class="container booking-layout">
+    <div class="panel">
+      <form method="post" novalidate>
+        {% csrf_token %}
+
+        {% if form.non_field_errors %}
+          <div class="form-errors-banner">
+            {% for error in form.non_field_errors %}
+              <p>{{ error }}</p>
+            {% endfor %}
+          </div>
+        {% endif %}
+
+        <div class="form-grid">
+          <div class="form-field full">
+            <label for="{{ form.service.id_for_label }}" class="form-label">1. Select Treatment</label>
+            {{ form.service }}
+            {% for error in form.service.errors %}
+              <span class="field-error">{{ error }}</span>
+            {% endfor %}
+          </div>
+
+          <div class="form-field">
+            <label for="{{ form.stylist.id_for_label }}" class="form-label">2. Preferred Artist</label>
+            {{ form.stylist }}
+            {% for error in form.stylist.errors %}
+              <span class="field-error">{{ error }}</span>
+            {% endfor %}
+          </div>
+
+          <div class="form-field">
+            <label for="{{ form.appointment_date.id_for_label }}" class="form-label">3. Preferred Date</label>
+            {{ form.appointment_date }}
+            {% for error in form.appointment_date.errors %}
+              <span class="field-error">{{ error }}</span>
+            {% endfor %}
+          </div>
+
+          <div class="form-field full">
+            <span class="form-label">4. Available Studio Times (Mon–Sun · 10 AM – 10 PM)</span>
+            {{ form.appointment_time }}
+            <div id="slots-container">
+              <div class="slots-status">Loading live availability...</div>
+            </div>
+            {% for error in form.appointment_time.errors %}
+              <span class="field-error">{{ error }}</span>
+            {% endfor %}
+          </div>
+
+          <div class="form-field">
+            <label for="{{ form.customer_name.id_for_label }}" class="form-label">Full Name</label>
+            {{ form.customer_name }}
+            {% for error in form.customer_name.errors %}
+              <span class="field-error">{{ error }}</span>
+            {% endfor %}
+          </div>
+
+          <div class="form-field">
+            <label for="{{ form.customer_email.id_for_label }}" class="form-label">Email Address</label>
+            {{ form.customer_email }}
+            {% for error in form.customer_email.errors %}
+              <span class="field-error">{{ error }}</span>
+            {% endfor %}
+          </div>
+
+          <div class="form-field full">
+            <label for="{{ form.customer_phone.id_for_label }}" class="form-label">Mobile Number</label>
+            {{ form.customer_phone }}
+            {% for error in form.customer_phone.errors %}
+              <span class="field-error">{{ error }}</span>
+            {% endfor %}
+          </div>
+
+          <div class="form-field full">
+            <label for="{{ form.notes.id_for_label }}" class="form-label">Consultation Notes (Optional)</label>
+            {{ form.notes }}
+          </div>
+        </div>
+
+        <div style="margin-top: 2rem; display: flex; justify-content: flex-end;">
+          <button type="submit" class="btn btn-primary">Confirm Reservation</button>
+        </div>
+      </form>
+    </div>
+
+    <aside class="summary-card">
+      <span class="eyebrow" style="color: #6ab0ff;">Booking Summary</span>
+      <h2 style="font-size: 2rem; margin-top: 0.5rem;">Your Visit</h2>
+
+      <div class="summary-list">
+        <div class="summary-row">
+          <span class="summary-key">Treatment</span>
+          <span class="summary-val" id="summary-service">—</span>
+        </div>
+        <div class="summary-row">
+          <span class="summary-key">Duration</span>
+          <span class="summary-val" id="summary-duration">—</span>
+        </div>
+        <div class="summary-row">
+          <span class="summary-key">Artist</span>
+          <span class="summary-val" id="summary-stylist">First Available</span>
+        </div>
+        <div class="summary-row">
+          <span class="summary-key">Date</span>
+          <span class="summary-val" id="summary-date">—</span>
+        </div>
+        <div class="summary-row">
+          <span class="summary-key">Time</span>
+          <span class="summary-val" id="summary-time">Select a slot</span>
+        </div>
+      </div>
+
+      <div class="summary-total">
+        <span style="font-size: 1rem; font-family: var(--font-sans); color: rgba(246, 241, 234, 0.72);">Estimated Total</span>
+        <span id="summary-price">—</span>
+      </div>
+
+      <p style="margin-top: 1.35rem; font-size: 0.82rem; color: rgba(246, 241, 234, 0.65);">
+        Open daily Monday – Sunday, 10:00 AM – 10:00 PM. No deposit required online; pay in-studio following your ritual.
+      </p>
+    </aside>
+  </div>
+</section>
+
+{{ service_catalog|json_script:"service-catalog-json" }}
+{% endblock %}

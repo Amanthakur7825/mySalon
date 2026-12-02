@@ -1,0 +1,62 @@
+{% extends "salon/base.html" %}
+{% load static %}
+
+{% block title %}Owner Sign In — {{ SALON.name }}{% endblock %}
+
+{% block content %}
+<section class="section">
+  <div class="container">
+    <div class="confirmation-card" style="max-width: 480px;">
+      <div style="display: flex; align-items: center; gap: 0.9rem; margin-bottom: 1.25rem;">
+        <img src="{% static SALON.logo_static %}" alt="{{ SALON.name }} logo" class="brand-logo" style="width: 52px; height: 52px;">
+        <div>
+          <span class="eyebrow">Protected Portal</span>
+          <h1 style="font-size: 2.2rem; margin-top: 0.25rem;">Owner Sign In</h1>
+        </div>
+      </div>
+
+      <p style="color: var(--text-muted); font-size: 0.92rem; margin-bottom: 1.5rem;">
+        Enter your Owner ID and password to manage studio bookings, treatments, artists, lookbook photos, reviews, and client inquiries.
+      </p>
+
+      {% if form.non_field_errors %}
+        <div class="form-errors-banner">
+          {% for error in form.non_field_errors %}
+            <p>{{ error }}</p>
+          {% endfor %}
+        </div>
+      {% endif %}
+
+      <form method="post" novalidate>
+        {% csrf_token %}
+        {% if next %}
+          <input type="hidden" name="next" value="{{ next }}">
+        {% endif %}
+
+        <div class="form-grid" style="grid-template-columns: 1fr;">
+          <div class="form-field">
+            <label for="{{ form.username.id_for_label }}" class="form-label">Owner ID</label>
+            {{ form.username }}
+            {% for error in form.username.errors %}
+              <span class="field-error">{{ error }}</span>
+            {% endfor %}
+          </div>
+
+          <div class="form-field">
+            <label for="{{ form.password.id_for_label }}" class="form-label">Password</label>
+            {{ form.password }}
+            {% for error in form.password.errors %}
+              <span class="field-error">{{ error }}</span>
+            {% endfor %}
+          </div>
+        </div>
+
+        <div style="margin-top: 1.75rem; display: flex; justify-content: space-between; align-items: center; gap: 1rem;">
+          <a href="{% url 'salon:home' %}" class="btn btn-outline btn-sm">Back to Site</a>
+          <button type="submit" class="btn btn-primary">Sign In to Dashboard</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</section>
+{% endblock %}

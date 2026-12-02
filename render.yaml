@@ -1,0 +1,13 @@
+services:
+  - type: web
+    name: elite-shine-studio
+    runtime: python
+    buildCommand: "./build.sh"
+    startCommand: "gunicorn salon_project.wsgi:application"
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.8
+      - key: DEBUG
+        value: "False"
+      - key: SECRET_KEY
+        generateValue: true
